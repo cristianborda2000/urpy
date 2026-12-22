@@ -78,7 +78,8 @@ const previous=read().find(m=>m.id===v.id&&m.sender===v.sender);if(previous)retu
 const message={id:v.id,sender:v.sender,name:v.name.trim(),text:v.text.trim(),time:new Date().toISOString()};fs.appendFileSync(file,JSON.stringify(message)+'\n',{mode:0o600});return json(res,201,message);
 }
 if(!['GET','HEAD'].includes(req.method))return json(res,405,{});
-const target=decodeURIComponent(url.pathname)==='/'?'index.html':decodeURIComponent(url.pathname).slice(1);
+if(url.pathname==='/acessos/'){res.writeHead(308,{Location:'/acessos'});return res.end();}
+const target=['/','/acessos'].includes(url.pathname)?'index.html':decodeURIComponent(url.pathname).slice(1);
 if (target === 'index.html') {
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");

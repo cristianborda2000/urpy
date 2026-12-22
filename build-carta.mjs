@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 const output = 'publicacion';
 const files = [
   'chat.html', 'responder.html', 'fenix.html', 'style.css', 'chat.css', 'script.js', 'chat.js',
-  'maintenance.css', 'maintenance.js', 'assets/carta.css', 'assets/carta.js', 'assets/paloma.webp', 'assets/ave.svg',
+  'maintenance.css', 'maintenance.js', 'assets/carta.css', 'assets/carta.js', 'assets/actividad.js', 'assets/paloma.webp', 'assets/ave.svg',
   'assets/fonts/dm-sans.woff2', 'assets/fonts/cormorant-garamond.woff2', 'assets/fonts/cormorant-garamond-italic.woff2',
   'assets/fonts/OFL-dm-sans.txt', 'assets/fonts/OFL-cormorant-garamond.txt',
   'assets/audio/matecana-gracias-amor.mp3', 'assets/audio/grupo-5-el-secreto.mp3'

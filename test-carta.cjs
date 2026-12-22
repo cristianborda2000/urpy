@@ -44,12 +44,18 @@ async function probar() {
   const valida = clave => typeof clave === 'string' && /^[a-f0-9]{64}$/i.test(clave);
   assert.ok(valida(autor) && valida(invitacion) && autor !== invitacion, 'Se requieren dos claves distintas');
 
-  async function solicitar(ruta, clave, codigo, { metodo = 'GET', origen = base, apertura } = {}) {
-    const headers = { Origin: origen };
+  async function solicitar(ruta, clave, codigo, { metodo = 'GET', origen = base, apertura, tipo, datos } = {}) {
+    const headers = {};
+    if (origen) headers.Origin = origen;
+    if (tipo) {
+      headers['X-Estadistica'] = tipo;
+      headers['User-Agent'] = 'Android 14 modelo-privado Chrome/120 Mobile';
+      headers['Accept-Language'] = 'es-PE';
+    }
     if (clave) headers.Authorization = 'Bearer ' + clave;
     if (apertura) headers['X-Apertura'] = apertura;
     const respuesta = await fetch(base + '/api/carta' + ruta, {
-      method: metodo, headers, redirect: 'error', signal: AbortSignal.timeout(5000),
+      method: metodo, headers, body: datos, redirect: 'error', signal: AbortSignal.timeout(5000),
     });
     assert.equal(respuesta.status, codigo, metodo + ' /api/carta' + ruta);
     const cuerpo = await respuesta.text();
@@ -84,6 +90,36 @@ async function probar() {
   await solicitar('/estado', invitacion, 403);
   await abrir(autor, 403);
   await abrir(invitacion, 403, randomUUID(), 'https://otro.example');
+  assert.deepEqual(await historial(), []);
+
+  const reporte = () => solicitar('/estadisticas', autor, 200);
+  const visita = {metodo: 'POST', tipo: 'visita'};
+  const compartir = {metodo: 'POST', tipo: 'compartir'};
+  const archivo = path.join(directorio, 'estadisticas-carta.json');
+  for (const clave of [undefined, '0'.repeat(64), invitacion]) await solicitar('/estadisticas', clave, 403);
+  for (const clave of [undefined, '0'.repeat(64), autor]) await solicitar('/estadisticas', clave, 403, visita);
+  for (const origen of [null, 'https://otro.example']) {
+    await solicitar('/estadisticas', invitacion, 403, {...compartir, origen});
+  }
+  await solicitar('/estadisticas', invitacion, 405, {metodo: 'PUT'});
+  for (const tipo of [undefined, 'otro']) {
+    await solicitar('/estadisticas', invitacion, 400, {...visita, tipo});
+  }
+  for (const accion of [visita, compartir]) {
+    await solicitar('/estadisticas', invitacion, 400, {...accion, datos: 'no permitido'});
+  }
+  assert.deepEqual(await reporte(), {visitas: {}, audiencia: null});
+  assert.ok(!fs.existsSync(archivo));
+  await solicitar('/estadisticas', invitacion, 204, visita);
+  const {visitas} = await reporte();
+  assert.deepEqual(Object.values(visitas), [1]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(archivo, 'utf8')), {visitas});
+  for (let i = 0; i < 9; i++) await solicitar('/estadisticas', invitacion, 204, compartir);
+  assert.deepEqual(await reporte(), {visitas, audiencia: null});
+  assert.doesNotMatch(fs.readFileSync(archivo, 'utf8'), /modelo-privado|es-PE|Chrome\/120|[a-f0-9]{64}/i);
+  const accesoEstadisticas = await fetch(base + '/chat-data/estadisticas-carta.json');
+  assert.ok([403, 404].includes(accesoEstadisticas.status));
+  await accesoEstadisticas.body?.cancel();
   assert.deepEqual(await historial(), []);
 
   for (const clave of [autor, invitacion]) {
@@ -124,12 +160,18 @@ async function probar() {
   assert.ok(completo[0] >= completo[1], 'La apertura más reciente debe aparecer primero');
   await detener();
   await iniciar();
+  assert.deepEqual(await reporte(), {visitas, audiencia: null});
+  await solicitar('/estadisticas', invitacion, 204, compartir);
+  assert.deepEqual(await reporte(), {visitas, audiencia: {
+    total: 10, dispositivo: {Celular: 10}, sistema: {Android: 10},
+    navegador: {Chrome: 10}, idioma: {Español: 10},
+  }});
   assert.deepEqual(await historial(), completo);
   await abrir(invitacion, 204, primera);
   assert.deepEqual(await historial(), completo);
   assert.deepEqual(await solicitar('', invitacion, 200), { ...portada, autor: false });
   await solicitar('/estado', invitacion, 403);
-  console.log('Pruebas correctas de privacidad, permisos, origen, deduplicación y persistencia del historial.');
+  console.log('Pruebas correctas de privacidad, permisos, origen y persistencia del historial y las estadísticas.');
 }
 
 probar().finally(async () => {

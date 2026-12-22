@@ -13,8 +13,9 @@
 
   async function request(path, event) {
     const headers = token ? {Authorization: 'Bearer ' + token} : {};
-    if (event) headers['X-Apertura'] = event.id;
+    if (event?.id) headers['X-Apertura'] = event.id;
     if (event?.comprobante) headers['X-Comprobante'] = event.comprobante;
+    if (event?.tipo) headers['X-Estadistica'] = event.tipo;
     const response = await fetch('/api/carta' + path, {
       method: event ? 'POST' : 'GET', headers, cache: 'no-store',
       credentials: 'omit', redirect: 'error', keepalive: Boolean(event),
@@ -32,7 +33,7 @@
   async function authorizeOwner() {
     const form = document.getElementById('owner-access');
     const field = document.getElementById('access-key');
-    document.title = 'Historial de aperturas';
+    document.title = 'Actividad de la carta';
     access.querySelector('h1').textContent = 'Acceso privado';
     accessNote.textContent = 'Usa tu enlace privado o introduce la clave de autor.';
     async function validate(key) {
@@ -79,6 +80,36 @@
   access.hidden = true;
   page.hidden = false;
 
+  if (!owner) {
+    document.getElementById('privacy').hidden = false;
+    // Una visita por carga visible, aunque la pestaña vuelva a activarse.
+    function countVisit() {
+      if (document.hidden || window.urpyMaintenance?.enabled) return;
+      document.removeEventListener('visibilitychange', countVisit);
+      window.removeEventListener('maintenancechange', countVisit);
+      void request('/estadisticas', {tipo: 'visita'}).catch(() => {});
+    }
+    document.addEventListener('visibilitychange', countVisit);
+    window.addEventListener('maintenancechange', countVisit);
+    countVisit();
+
+    const share = document.getElementById('share-stats');
+    const result = document.getElementById('share-result');
+    share.addEventListener('click', async () => {
+      if (share.disabled) return;
+      share.disabled = true;
+      result.textContent = 'Enviando…';
+      try {
+        await request('/estadisticas', {tipo: 'compartir'});
+        share.hidden = true;
+        result.textContent = 'Gracias por participar.';
+      } catch {
+        result.textContent = 'No se pudo confirmar el envío.';
+        share.disabled = false;
+      }
+    });
+  }
+
   const audio = document.getElementById('loveSong');
   const play = document.getElementById('play');
   const player = document.querySelector('.player');
@@ -109,7 +140,7 @@
   }
 
   function unlock(event) {
-    if (records.open || event.target.closest?.('#open-history')) return;
+    if (records.open || event.target.closest?.('#open-history, #privacy')) return;
     if (!waitingForTouch || play.contains(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.type === 'keydown' && ![' ', 'Enter'].includes(event.key)) return;
     startMusic();
@@ -207,7 +238,8 @@
       openButton.focus({preventScroll: true});
       letter.append(player);
       letter.showModal();
-      letter.querySelector('.paper').scrollTop = 0;
+      body.scrollTop = 0;
+      body.scrollLeft = 0;
       if (!owner) void recordOpening(receipt);
     } catch {
       failure.hidden = false;
@@ -230,30 +262,8 @@
     document.getElementById('opening-note').hidden = false;
     openButton.setAttribute('aria-describedby', 'opening-note');
     const show = document.getElementById('open-history');
-    const status = document.getElementById('history-status');
-    const list = document.getElementById('history-list');
-    const formatter = new Intl.DateTimeFormat('es', {
-      dateStyle: 'long', timeStyle: 'medium', timeZone: 'America/Sao_Paulo'
-    });
-    let last = '';
-    let updating = false;
-    async function refresh() {
-      if (updating || document.hidden) return;
-      updating = true;
-      try {
-        const {aberturas} = await request('/estado');
-        show.textContent = 'Historial de aperturas (' + aberturas.length + ')';
-        status.textContent = aberturas.length ? 'Hora de São Paulo' : 'Sin aperturas registradas.';
-        if (last !== aberturas[0]) {
-          list.replaceChildren(...aberturas.map(date => line('li', formatter.format(new Date(date)))));
-          last = aberturas[0];
-        }
-      } catch {
-        status.textContent = 'No se pudo actualizar el historial.';
-      } finally {
-        updating = false;
-      }
-    }
+    const {initActivity} = await import('./actividad.js');
+    const refresh = initActivity(request, records);
     show.hidden = false;
     show.addEventListener('click', () => {
       if (!historyRoute) records.append(player);
@@ -265,7 +275,6 @@
     document.addEventListener('visibilitychange', refresh);
     setInterval(refresh, 10000);
     if (historyRoute) show.click();
-    else refresh();
   }
 
   let inMaintenance = false;

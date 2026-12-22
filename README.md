@@ -1,6 +1,6 @@
-# Carta y registro de aperturas
+# Carta, estadísticas e historial
 
-Ejecuta `node local-server.js` y abre **Mi carta.url** en la carpeta `chat-data` de este equipo. El enlace de autor permite revisar la carta sin registrar aperturas. En **Historial de aperturas** se muestran las fechas y horas de São Paulo, empezando por la más reciente. La vista se actualiza cada diez segundos mientras la pestaña está visible.
+Ejecuta `node local-server.js` y abre **Mi carta.url** en la carpeta `chat-data` de este equipo. El enlace de autor permite revisar la carta sin registrar visitas ni aperturas. Pulsa **Ver estadísticas e historial** para abrir el panel. Se actualiza cada diez segundos mientras esté abierto y la pestaña esté visible.
 
 **Invitacion local.url** es un acceso diferente. Al pulsar **Leer mi carta** y mostrarse el contenido, se envía un registro al servidor sin pedir una segunda confirmación. Solo el autor puede consultar el historial. Abrir la portada no cuenta. El registro no prueba quién abrió la carta ni si la leyó. Si la conexión falla, una apertura podría no llegar a guardarse.
 
@@ -10,11 +10,19 @@ La portada local se carga desde `chat-data/carta.json`. El servidor genera las c
 
 ## Versión en línea
 
-En producción, `https://urpy.com.br/` muestra la portada sin contraseña. El manuscrito se carga cuando alguien pulsa **Leer mi carta**. Solo se registra la apertura cuando se muestra la carta al visitante. Entrar en la página, recargarla o volver a la pestaña no cuenta. Estas fechas no identifican personas ni demuestran que hayan leído el mensaje.
+En producción, `https://urpy.com.br/` muestra la portada sin contraseña. El manuscrito se carga cuando alguien pulsa **Leer mi carta**. Solo se registra la apertura cuando se muestra la carta al visitante. Entrar en la página, recargarla o volver a la pestaña no cuenta como apertura. Estas fechas no identifican personas ni demuestran que hayan leído el mensaje.
 
 Para consultar el historial usa `https://urpy.com.br/acessos` con la clave de autor o abre **Acessos web.url** dentro de la carpeta privada `chat-data`. También puedes pegar el enlace de autor en el campo de la clave. Nunca compartas ese enlace. La vista de autor permite revisar la carta sin registrar aperturas.
 
 La versión de Vercel publica una selección de archivos de interfaz con `node build-carta.mjs`. Las funciones de `api/carta` usan Vercel Blob privado para la imagen y una entrada por apertura. La variable de producción `CARTA_CONFIG` contiene la portada y las huellas SHA-256 de la imagen y de los dos accesos. Las claves originales se guardan localmente en `chat-data/accesos-web.json`. La publicación de la carta es independiente del mantenimiento del chat. El historial local y el de producción son independientes.
+
+## Panel de actividad
+
+**Por día** muestra las visitas y las aperturas por fecha de São Paulo. Cada carga visible de la portada por un visitante suma una visita, incluida una recarga. Volver a la misma pestaña no suma otra. Los días anteriores a la primera visita contabilizada aparecen con un guion en esa columna. **Historial** conserva las fechas y horas de las aperturas, de la más reciente a la más antigua.
+
+**Audiencia** muestra porcentajes estimados de dispositivos, sistemas, navegadores e idiomas. Solo se participa al elegir **Estadísticas opcionales** y pulsar **Compartir estos datos**. Leer la carta no requiere participar. Los porcentajes se actualizan por grupos de diez participaciones. Las categorías con menos de tres respuestas por grupo se suman a «Otros». Los totales representan participaciones y pueden incluir varias de una misma persona.
+
+La ruta `/api/carta/estadisticas` incrementa contadores en un documento privado de Vercel Blob o en `chat-data/estadisticas-carta.json` en local. La aplicación guarda las visitas por día y suma cada categoría opcional por separado, sin vincularla a una apertura, fecha, IP, modelo o identificador de visitante. La consulta requiere la clave de autor y solo devuelve los lotes completos de audiencia.
 
 ## Carta escrita a mano
 

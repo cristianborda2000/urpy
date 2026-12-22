@@ -31,13 +31,22 @@
       <img class="dove" src="assets/paloma.webp" alt="Una paloma con una ramita de olivo en el pico">
       <h1><span></span> <em></em></h1>
       <p class="message"></p>
-      <button id="open-letter" type="button" aria-haspopup="dialog" aria-controls="letter">
+      <button id="open-letter" type="button" aria-haspopup="dialog" aria-controls="letter" aria-describedby="visit-notice">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4.5" width="20" height="15" rx="2.5"/><path d="m3 6 7.6 6.1a2.3 2.3 0 0 0 2.8 0L21 6"/></svg>
         Leer mi carta
       </button>
+      <div id="privacy" class="note" hidden>
+        <p id="visit-notice">Se cuentan las visitas y se registra cuándo se abre la carta.</p>
+        <details>
+          <summary>Estadísticas opcionales</summary>
+          <p>Si quieres, puedes compartir el tipo de dispositivo, el sistema, el navegador y el idioma. El autor solo verá cifras agrupadas, sin vincularlas a tu apertura.</p>
+          <button id="share-stats" type="button">Compartir estos datos</button>
+          <p id="share-result" role="status"></p>
+        </details>
+      </div>
       <p id="opening-note" class="note" hidden>Vista previa privada. Tus aperturas no se registran.</p>
       <p id="letter-error" role="alert" class="note" hidden>No se pudo abrir la carta. Inténtalo de nuevo.</p>
-      <button type="button" id="open-history" aria-haspopup="dialog" aria-controls="history" hidden>Historial de aperturas</button>
+      <button type="button" id="open-history" aria-haspopup="dialog" aria-controls="history" hidden>Ver estadísticas e historial</button>
     </div>
 
     <section class="player" aria-label="Música">
@@ -72,13 +81,38 @@
   </dialog>
   <dialog id="history" aria-labelledby="history-title">
     <div class="paper">
-      <button id="close-history" type="button" aria-label="Cerrar historial" autofocus>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
-      </button>
-      <h2 id="history-title">Historial de aperturas</h2>
-      <p id="history-status" role="status"></p>
-      <ol id="history-list"></ol>
-      <p class="note">Cada entrada indica que se mostró la carta. No identifica a la persona ni confirma la lectura.</p>
+      <header>
+        <h2 id="history-title">Actividad</h2>
+        <button id="close-history" type="button" aria-label="Cerrar historial" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+        </button>
+      </header>
+      <p id="history-status" role="status">Cargando…</p>
+      <dl class="totals">
+        <div><dt>Visitas</dt><dd id="visits-count">—</dd></div>
+        <div><dt>Aperturas</dt><dd id="openings-count">—</dd></div>
+      </dl>
+      <div class="views" role="group" aria-label="Secciones de actividad">
+        <button type="button" aria-controls="daily" aria-pressed="true">Por día</button>
+        <button type="button" aria-controls="audience" aria-pressed="false">Audiencia</button>
+        <button type="button" aria-controls="timeline" aria-pressed="false">Historial</button>
+      </div>
+      <section id="daily" aria-label="Actividad diaria">
+        <table>
+          <thead><tr><th scope="col">Fecha</th><th scope="col">Visitas</th><th scope="col">Aperturas</th></tr></thead>
+          <tbody id="daily-list"></tbody>
+        </table>
+        <button type="button" id="more-days" hidden>Ver días anteriores</button>
+        <p class="note" id="daily-note"></p>
+      </section>
+      <section id="audience" aria-label="Audiencia" hidden>
+        <p id="audience-note" class="note"></p>
+        <div id="breakdown"></div>
+      </section>
+      <section id="timeline" aria-label="Historial de aperturas" hidden>
+        <p class="note">Cada entrada indica que se mostró la carta. No identifica a la persona ni confirma la lectura.</p>
+        <ol id="history-list"></ol>
+      </section>
     </div>
   </dialog>
 

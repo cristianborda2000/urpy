@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
+import { BlobPreconditionFailedError } from '@vercel/blob';
 import { handleCarta } from './lib/carta-vercel.mjs';
+import { contadores } from './lib/estadisticas-blob.mjs';
 
 const origen = 'https://carta.example';
 const autor = 'ab'.repeat(32);
@@ -21,8 +23,47 @@ const storage = {
   async dates() { return [...aperturas.values()].reverse(); },
 };
 
-async function solicitar(ruta, clave, { metodo = 'GET', cuerpo, evento, comprobante, sitio = origen } = {}) {
-  const headers = {};
+// Cada lector obtiene su propia copia, incluso si otro escritor cambia la versión.
+let documento = null;
+let version = 0;
+let colisiones = 0;
+let versionesCaducadas = 0;
+const blob = {
+  async get(nombre, opciones) {
+    assert.equal(nombre, 'prueba.json');
+    assert.equal(opciones.access, 'private');
+    assert.equal(opciones.useCache, false);
+    if (documento === null) return null;
+    return {statusCode: 200, stream: new Response(documento).body, blob: {etag: 'v' + version}};
+  },
+  async put(nombre, contenido, opciones) {
+    assert.equal(nombre, 'prueba.json');
+    assert.equal(opciones.access, 'private');
+    assert.equal(opciones.addRandomSuffix, false);
+    assert.doesNotMatch(contenido, /modelo-privado|pt-BR|Firefox\/100|[a-f0-9]{64}/i);
+    if (!opciones.allowOverwrite) {
+      assert.equal(opciones.ifMatch, undefined);
+      if (documento !== null) {
+        colisiones++;
+        throw Error('El documento ya existe');
+      }
+    } else {
+      assert.ok(opciones.ifMatch);
+      if (opciones.ifMatch !== 'v' + version) {
+        versionesCaducadas++;
+        throw new BlobPreconditionFailedError();
+      }
+    }
+    documento = contenido;
+    version++;
+  },
+};
+const counters = contadores('prueba.json', blob);
+
+async function solicitar(ruta, clave, {
+  metodo = 'GET', cuerpo, evento, comprobante, sitio = origen, cabeceras,
+} = {}) {
+  const headers = {...cabeceras};
   if (sitio) headers.Origin = sitio;
   if (clave) headers.Authorization = 'Bearer ' + clave;
   if (evento) headers['X-Apertura'] = evento;
@@ -30,7 +71,7 @@ async function solicitar(ruta, clave, { metodo = 'GET', cuerpo, evento, comproba
   if (cuerpo) headers['Content-Type'] = 'image/png';
   const url = origen + '/api/carta' + (ruta ? '/' + ruta : '');
   const request = new Request(url, { method: metodo, headers, body: cuerpo });
-  return handleCarta(request, ruta, { config, storage });
+  return handleCarta(request, ruta, { config, storage, counters });
 }
 
 async function leer(ruta, clave) {
@@ -42,6 +83,50 @@ async function leer(ruta, clave) {
 const carga = { metodo: 'PUT', cuerpo: png };
 const apertura = { metodo: 'POST', evento: randomUUID() };
 const externa = 'https://otro.example';
+
+async function probarEstadisticas() {
+  const datos = {'User-Agent': 'Windows modelo-privado Firefox/100', 'Accept-Language': 'pt-BR'};
+  const visita = {metodo: 'POST', cabeceras: {...datos, 'X-Estadistica': 'visita'}};
+  const compartir = {metodo: 'POST', cabeceras: {...datos, 'X-Estadistica': 'compartir'}};
+  async function comprobar(clave, opciones, codigo) {
+    const respuesta = await solicitar('estadisticas', clave, opciones);
+    assert.equal(respuesta.status, codigo);
+    assert.match(respuesta.headers.get('cache-control'), /no-store/);
+    assert.equal(await respuesta.text(), '');
+  }
+  const reporte = () => leer('estadisticas', autor);
+  for (const clave of [undefined, '00'.repeat(32), invitacion]) await comprobar(clave, {}, 403);
+  for (const clave of [autor, '00'.repeat(32)]) await comprobar(clave, compartir, 403);
+  for (const sitio of [null, externa]) await comprobar(undefined, {...visita, sitio}, 403);
+  await comprobar(undefined, {metodo: 'PUT'}, 405);
+  await comprobar(undefined, {metodo: 'POST'}, 400);
+  await comprobar(invitacion, {metodo: 'POST', cabeceras: {'X-Estadistica': 'otro'}}, 400);
+  await comprobar(undefined, {...compartir, cuerpo: 'datos sin longitud'}, 400);
+  await comprobar(invitacion, {...visita, cabeceras: {...visita.cabeceras, 'Content-Length': '2'}, cuerpo: '{}'}, 400);
+  assert.deepEqual(await reporte(), {visitas: {}, audiencia: null});
+  assert.equal(documento, null);
+
+  // Dos altas simultáneas y dos actualizaciones con la misma ETag.
+  await Promise.all([comprobar(undefined, visita, 204), comprobar(invitacion, visita, 204)]);
+  assert.equal(colisiones, 1);
+  const {visitas} = await reporte();
+  assert.equal(Object.values(visitas).reduce((a, b) => a + b), 2);
+  assert.deepEqual(JSON.parse(documento), {visitas});
+  await Promise.all([comprobar(undefined, compartir, 204), comprobar(invitacion, compartir, 204)]);
+  assert.equal(versionesCaducadas, 1);
+  for (let i = 2; i < 9; i++) await comprobar(undefined, compartir, 204);
+  assert.deepEqual(await reporte(), {visitas, audiencia: null});
+  await comprobar(undefined, compartir, 204);
+  const esperado = {visitas, audiencia: {
+    total: 10, dispositivo: {Computadora: 10}, sistema: {Windows: 10},
+    navegador: {Firefox: 10}, idioma: {Portugués: 10},
+  }};
+  assert.deepEqual(await reporte(), esperado);
+  assert.deepEqual(await contadores('prueba.json', blob).summary(), esperado);
+  assert.equal(version, 12);
+  assert.equal(aperturas.size, 0);
+}
+
 const fetchOriginal = globalThis.fetch;
 let llamadasExternas = 0;
 globalThis.fetch = async () => {
@@ -50,6 +135,7 @@ globalThis.fetch = async () => {
 };
 
 try {
+  await probarEstadisticas();
   for (const clave of ['incorrecta', '00'.repeat(32), config.autor]) {
     for (const ruta of ['', 'texto', 'estado']) {
       assert.equal((await solicitar(ruta, clave)).status, 403);
@@ -123,7 +209,8 @@ try {
   assert.equal((await solicitar('estado')).status, 403);
   assert.equal((await solicitar('estado', invitacion)).status, 403);
   assert.equal(llamadasExternas, 0);
-  console.log('Pruebas de la carta en Vercel correctas. Se comprobaron permisos, origen, imagen e historial sin usar la red.');
+  assert.equal(version, 12, 'Abrir la carta no debe modificar las estadísticas de audiencia.');
+  console.log('Pruebas de carta, permisos, estadísticas y concurrencia en Vercel sin usar la red correctas.');
 } finally {
   globalThis.fetch = fetchOriginal;
 }
