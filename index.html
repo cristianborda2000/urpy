@@ -35,15 +35,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4.5" width="20" height="15" rx="2.5"/><path d="m3 6 7.6 6.1a2.3 2.3 0 0 0 2.8 0L21 6"/></svg>
         Leer mi carta
       </button>
-      <div id="privacy" class="note" hidden>
-        <p id="visit-notice">Se cuentan las visitas y se registra cuándo se abre la carta.</p>
-        <details>
-          <summary>Estadísticas opcionales</summary>
-          <p>Si quieres, puedes compartir el tipo de dispositivo, el sistema, el navegador y el idioma. El autor solo verá cifras agrupadas, sin vincularlas a tu apertura.</p>
-          <button id="share-stats" type="button">Compartir estos datos</button>
-          <p id="share-result" role="status"></p>
-        </details>
-      </div>
+      <p id="visit-notice" class="note" hidden>Se cuentan las visitas. El autor verá la fecha y la hora en que abras la carta.</p>
       <p id="opening-note" class="note" hidden>Vista previa privada. Tus aperturas no se registran.</p>
       <p id="letter-error" role="alert" class="note" hidden>No se pudo abrir la carta. Inténtalo de nuevo.</p>
       <button type="button" id="open-history" aria-haspopup="dialog" aria-controls="history" hidden>Ver estadísticas e historial</button>
@@ -94,7 +86,7 @@
       </dl>
       <div class="views" role="group" aria-label="Secciones de actividad">
         <button type="button" aria-controls="daily" aria-pressed="true">Por día</button>
-        <button type="button" aria-controls="audience" aria-pressed="false">Audiencia</button>
+        <button type="button" aria-controls="audience" aria-pressed="false" hidden>Audiencia</button>
         <button type="button" aria-controls="timeline" aria-pressed="false">Historial</button>
       </div>
       <section id="daily" aria-label="Actividad diaria">

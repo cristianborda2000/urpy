@@ -12,19 +12,13 @@ function item(tag, label) {
 }
 
 function renderAudience(data) {
+  const stats = data?.audiencia;
+  if (!stats) return;
+  document.querySelector('[aria-controls="audience"]').hidden = false;
   const note = byId('audience-note');
   const charts = byId('breakdown');
   charts.replaceChildren();
-  if (!data) {
-    note.textContent = 'No se pudo cargar la audiencia.';
-    return;
-  }
-  const stats = data.audiencia;
-  if (!stats) {
-    note.textContent = 'Las estadísticas aparecerán al reunir 10 participaciones voluntarias. Se agrupan para proteger la privacidad de cada visita.';
-    return;
-  }
-  note.textContent = stats.total + ' participaciones voluntarias. Los porcentajes se actualizan en grupos de 10. Las categorías poco frecuentes se agrupan en «Otros».';
+  note.textContent = stats.total + ' participaciones voluntarias anteriores. Las categorías poco frecuentes se agrupan en «Otros».';
   const fields = {dispositivo: 'Dispositivos', sistema: 'Sistemas operativos', navegador: 'Navegadores', idioma: 'Idiomas'};
   for (const [field, heading] of Object.entries(fields)) {
     const group = document.createElement('section');

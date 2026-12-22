@@ -81,7 +81,7 @@
   page.hidden = false;
 
   if (!owner) {
-    document.getElementById('privacy').hidden = false;
+    document.getElementById('visit-notice').hidden = false;
     // Una visita por carga visible, aunque la pestaña vuelva a activarse.
     function countVisit() {
       if (document.hidden || window.urpyMaintenance?.enabled) return;
@@ -92,22 +92,6 @@
     document.addEventListener('visibilitychange', countVisit);
     window.addEventListener('maintenancechange', countVisit);
     countVisit();
-
-    const share = document.getElementById('share-stats');
-    const result = document.getElementById('share-result');
-    share.addEventListener('click', async () => {
-      if (share.disabled) return;
-      share.disabled = true;
-      result.textContent = 'Enviando…';
-      try {
-        await request('/estadisticas', {tipo: 'compartir'});
-        share.hidden = true;
-        result.textContent = 'Gracias por participar.';
-      } catch {
-        result.textContent = 'No se pudo confirmar el envío.';
-        share.disabled = false;
-      }
-    });
   }
 
   const audio = document.getElementById('loveSong');
@@ -140,7 +124,7 @@
   }
 
   function unlock(event) {
-    if (records.open || event.target.closest?.('#open-history, #privacy')) return;
+    if (records.open || event.target.closest?.('#open-history')) return;
     if (!waitingForTouch || play.contains(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.type === 'keydown' && ![' ', 'Enter'].includes(event.key)) return;
     startMusic();
@@ -199,9 +183,8 @@
   }
   zoom.addEventListener('click', () => setZoom(!letter.classList.contains('enlarged')));
 
-  async function displayLetter() {
+  async function loadLetter() {
     const text = await request('/texto');
-    zoom.hidden = !text.foto;
     if (text.foto) {
       const photo = new Image();
       photo.className = 'manuscript';
@@ -209,12 +192,10 @@
       photo.src = text.foto;
       await photo.decode();
       photo.addEventListener('click', () => zoom.click());
-      body.replaceChildren(photo);
-    } else {
-      body.replaceChildren(line('h2', text.saludo), ...text.parrafos.map(p => line('p', p)),
-        line('p', text.firma, 'signature'));
+      return {content: [photo], receipt: text.apertura, photo: true};
     }
-    return text.apertura;
+    return {content: [line('h2', text.saludo), ...text.parrafos.map(p => line('p', p)),
+      line('p', text.firma, 'signature')], receipt: text.apertura};
   }
 
   async function recordOpening(event = {id: crypto.randomUUID()}) {
@@ -227,24 +208,34 @@
   }
 
   async function openLetter() {
-    if (window.urpyMaintenance?.enabled || openButton.disabled || letter.open) return;
+    if (window.urpyMaintenance?.enabled || letter.open) return;
     const failure = document.getElementById('letter-error');
     failure.hidden = true;
-    openButton.disabled = true;
+    const loading = line('div', 'Abriendo la carta…');
+    loading.setAttribute('role', 'status');
+    body.replaceChildren(loading);
+    zoom.hidden = true;
+    openButton.focus({preventScroll: true});
+    letter.append(player);
+    letter.showModal();
     try {
-      const receipt = await displayLetter();
-      if (window.urpyMaintenance?.enabled || document.hidden) return;
-      openButton.disabled = false;
-      openButton.focus({preventScroll: true});
-      letter.append(player);
-      letter.showModal();
+      const {content, receipt, photo} = await loadLetter();
+      // Ignorar una descarga anterior si se cerró o se volvió a abrir la carta.
+      if (!letter.open || body.firstChild !== loading) return;
+      body.replaceChildren(...content);
+      zoom.hidden = !photo;
       body.scrollTop = 0;
       body.scrollLeft = 0;
-      if (!owner) void recordOpening(receipt);
+      if (owner) return;
+      const onVisible = () => {
+        if (letter.open && body.firstChild === content[0] && !document.hidden) void recordOpening(receipt);
+      };
+      if (document.hidden) document.addEventListener('visibilitychange', onVisible, {once: true});
+      else onVisible();
     } catch {
+      if (!letter.open || body.firstChild !== loading) return;
+      letter.close();
       failure.hidden = false;
-    } finally {
-      openButton.disabled = false;
     }
   }
   openButton.addEventListener('click', openLetter);
@@ -253,6 +244,7 @@
     if (event.target === letter) letter.close();
   });
   letter.addEventListener('close', () => {
+    if (letter.open) return;
     setZoom(false);
     body.replaceChildren();
     page.append(player);

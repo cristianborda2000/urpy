@@ -20,7 +20,7 @@ La versión de Vercel publica una selección de archivos de interfaz con `node b
 
 **Por día** muestra las visitas y las aperturas por fecha de São Paulo. Cada carga visible de la portada por un visitante suma una visita, incluida una recarga. Volver a la misma pestaña no suma otra. Los días anteriores a la primera visita contabilizada aparecen con un guion en esa columna. **Historial** conserva las fechas y horas de las aperturas, de la más reciente a la más antigua.
 
-**Audiencia** muestra porcentajes estimados de dispositivos, sistemas, navegadores e idiomas. Solo se participa al elegir **Estadísticas opcionales** y pulsar **Compartir estos datos**. Leer la carta no requiere participar. Los porcentajes se actualizan por grupos de diez participaciones. Las categorías con menos de tres respuestas por grupo se suman a «Otros». Los totales representan participaciones y pueden incluir varias de una misma persona.
+**Leer mi carta** abre directamente la vista de lectura. Si se cierra antes de que aparezca la carta o falla la descarga, no se registra la apertura. La portada ya no solicita ni envía estadísticas sobre el dispositivo, el sistema operativo, el navegador o el idioma. **Audiencia** solo aparece si existen estadísticas agrupadas de participaciones voluntarias anteriores.
 
 La ruta `/api/carta/estadisticas` incrementa contadores en un documento privado de Vercel Blob o en `chat-data/estadisticas-carta.json` en local. La aplicación guarda las visitas por día y suma cada categoría opcional por separado, sin vincularla a una apertura, fecha, IP, modelo o identificador de visitante. La consulta requiere la clave de autor y solo devuelve los lotes completos de audiencia.
 

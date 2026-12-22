@@ -289,7 +289,6 @@ html[lang="es"] .maintenance-card p { color: var(--muted) }
 #home .message { white-space: pre-line }
 #access { grid-template-rows: 1fr; gap: 0 }
 #access h1 { font-size: clamp(42px, 8vw, 80px) }
-#open-letter:disabled { opacity: .75; cursor: wait }
 .note {
   font-size: 12px;
   color: var(--muted);
@@ -298,27 +297,9 @@ html[lang="es"] .maintenance-card p { color: var(--muted) }
   text-wrap: balance;
 }
 #letter-error { color: var(--accent) }
-#privacy { max-width: 340px }
-#privacy summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--accent);
-  cursor: pointer;
-  min-height: 34px;
-}
-#privacy summary::-webkit-details-marker { display: none }
-#privacy summary::after {
-  content: "";
-  width: 5px;
-  height: 5px;
-  border: solid currentColor;
-  border-width: 0 1px 1px 0;
-  transform: translateY(-2px) rotate(45deg);
-}
-#privacy details[open] summary::after { transform: translateY(1px) rotate(225deg) }
-#privacy details[open] { padding-bottom: 8px }
-#share-stats, #more-days {
+#visit-notice { max-width: 330px }
+#letter-body [role="status"] { font-style: italic; color: var(--muted); text-align: center }
+#more-days {
   padding: 0 16px;
   min-height: 42px;
   margin-top: 10px;
@@ -327,7 +308,6 @@ html[lang="es"] .maintenance-card p { color: var(--muted) }
   border: 1px solid #8f41395c;
   border-radius: 24px;
 }
-#share-result:not(:empty) { margin-top: 10px; font-weight: 600 }
 #open-history {
   min-height: 44px;
   padding: 0 8px;
