@@ -21,10 +21,12 @@ const storage = {
   async dates() { return [...aperturas.values()].reverse(); },
 };
 
-async function solicitar(ruta, clave, { metodo = 'GET', cuerpo, evento, sitio = origen } = {}) {
-  const headers = { Origin: sitio };
+async function solicitar(ruta, clave, { metodo = 'GET', cuerpo, evento, comprobante, sitio = origen } = {}) {
+  const headers = {};
+  if (sitio) headers.Origin = sitio;
   if (clave) headers.Authorization = 'Bearer ' + clave;
   if (evento) headers['X-Apertura'] = evento;
+  if (comprobante) headers['X-Comprobante'] = comprobante;
   if (cuerpo) headers['Content-Type'] = 'image/png';
   const url = origen + '/api/carta' + (ruta ? '/' + ruta : '');
   const request = new Request(url, { method: metodo, headers, body: cuerpo });
@@ -48,13 +50,16 @@ globalThis.fetch = async () => {
 };
 
 try {
-  for (const clave of [undefined, '00'.repeat(32), config.autor]) {
+  for (const clave of ['incorrecta', '00'.repeat(32), config.autor]) {
     for (const ruta of ['', 'texto', 'estado']) {
       assert.equal((await solicitar(ruta, clave)).status, 403);
     }
     assert.equal((await solicitar('texto', clave, carga)).status, 403);
     assert.equal((await solicitar('abrir', clave, apertura)).status, 403);
   }
+  assert.deepEqual(await leer(''), { ...portada, autor: false });
+  assert.equal((await solicitar('estado')).status, 403);
+  assert.equal((await solicitar('texto', undefined, carga)).status, 403);
   assert.equal((await solicitar('estado', invitacion)).status, 403);
   assert.equal((await solicitar('abrir', autor, apertura)).status, 403);
   assert.equal((await solicitar('texto', invitacion, carga)).status, 403);
@@ -72,11 +77,28 @@ try {
   assert.equal((await solicitar('texto', autor, carga)).status, 204);
   assert.deepEqual(foto, png);
 
+  const imagen = 'data:image/png;base64,' + png.toString('base64');
   for (const clave of [autor, invitacion]) {
     assert.deepEqual(await leer('', clave), { ...portada, autor: clave === autor });
-    assert.deepEqual(await leer('texto', clave), { foto: 'data:image/png;base64,' + png.toString('base64') });
+    assert.deepEqual(await leer('texto', clave), { foto: imagen });
     assert.deepEqual(await leer('estado', autor), { aberturas: [] });
   }
+
+  const carta = await leer('texto');
+  const { id, comprobante } = carta.apertura;
+  assert.ok(typeof id === 'string' && id.length > 0);
+  assert.ok(typeof comprobante === 'string' && comprobante.length > 0);
+  assert.deepEqual(carta, { foto: imagen, apertura: { id, comprobante } });
+  const publica = { metodo: 'POST', evento: id, comprobante };
+  const invalido = (comprobante.startsWith('0') ? '1' : '0') + comprobante.slice(1);
+  for (const cambio of [
+    { sitio: null }, { sitio: externa }, { evento: randomUUID() },
+    { comprobante: undefined }, { comprobante: invalido },
+  ]) {
+    assert.equal((await solicitar('abrir', undefined, { ...publica, ...cambio })).status, 403);
+  }
+  assert.equal((await solicitar('abrir', '00'.repeat(32), publica)).status, 403);
+  assert.deepEqual(await leer('estado', autor), { aberturas: [] });
 
   for (const evento of [undefined, 'incorrecto', '00000000-0000-1000-8000-000000000000']) {
     const respuesta = await solicitar('abrir', invitacion, { ...apertura, evento });
@@ -92,6 +114,13 @@ try {
   assert.deepEqual(await leer('estado', autor), {
     aberturas: ['2026-01-01T00:01:00.000Z', '2026-01-01T00:00:00.000Z'],
   });
+  for (let intento = 0; intento < 2; intento++) {
+    assert.equal((await solicitar('abrir', undefined, publica)).status, 204);
+    assert.deepEqual(await leer('estado', autor), {
+      aberturas: ['2026-01-01T00:02:00.000Z', '2026-01-01T00:01:00.000Z', '2026-01-01T00:00:00.000Z'],
+    });
+  }
+  assert.equal((await solicitar('estado')).status, 403);
   assert.equal((await solicitar('estado', invitacion)).status, 403);
   assert.equal(llamadasExternas, 0);
   console.log('Pruebas de la carta en Vercel correctas. Se comprobaron permisos, origen, imagen e historial sin usar la red.');

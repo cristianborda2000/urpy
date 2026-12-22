@@ -1,6 +1,9 @@
 {
   "buildCommand": "node build-carta.mjs",
   "outputDirectory": "publicacion",
+  "rewrites": [
+    { "source": "/acessos", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

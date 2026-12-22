@@ -1,33 +1,75 @@
 (async () => {
   'use strict';
 
-  const token = location.hash.slice(1);
+  const historyRoute = location.pathname.replace(/\/$/, '') === '/acessos';
+  let token = location.hash.slice(1);
   if (location.hash) history.replaceState(null, '', location.pathname);
-  if (!/^[a-f0-9]{64}$/.test(token) || location.protocol === 'file:') return;
+  if (!/^[a-f0-9]{64}$/.test(token)) token = '';
   const access = document.getElementById('access');
   const accessNote = document.getElementById('access-note');
   const page = document.getElementById('home');
   const openButton = document.getElementById('open-letter');
   const records = document.getElementById('history');
 
-  async function request(path, eventId) {
-    const headers = {Authorization: 'Bearer ' + token};
-    if (eventId) headers['X-Apertura'] = eventId;
+  async function request(path, event) {
+    const headers = token ? {Authorization: 'Bearer ' + token} : {};
+    if (event) headers['X-Apertura'] = event.id;
+    if (event?.comprobante) headers['X-Comprobante'] = event.comprobante;
     const response = await fetch('/api/carta' + path, {
-      method: eventId ? 'POST' : 'GET', headers, cache: 'no-store',
-      credentials: 'omit', redirect: 'error', keepalive: Boolean(eventId),
+      method: event ? 'POST' : 'GET', headers, cache: 'no-store',
+      credentials: 'omit', redirect: 'error', keepalive: Boolean(event),
       signal: AbortSignal.timeout(12000)
     });
     if (!response.ok) throw Error('Acceso no disponible');
     if (response.status !== 204) return response.json();
   }
 
-  accessNote.textContent = 'Abriendo tu enlace…';
+  if (location.protocol === 'file:') {
+    accessNote.textContent = 'Abre el sitio desde el servidor para ver la carta.';
+    return;
+  }
+
+  async function authorizeOwner() {
+    const form = document.getElementById('owner-access');
+    const field = document.getElementById('access-key');
+    document.title = 'Historial de aperturas';
+    access.querySelector('h1').textContent = 'Acceso privado';
+    accessNote.textContent = 'Usa tu enlace privado o introduce la clave de autor.';
+    async function validate(key) {
+      if (!/^[a-f0-9]{64}$/.test(key)) return null;
+      token = key;
+      const data = await request('').catch(() => null);
+      if (data?.autor) return data;
+      token = '';
+      return null;
+    }
+    const data = await validate(token);
+    if (data) return data;
+    form.hidden = false;
+    return new Promise(resolve => {
+      form.onsubmit = async event => {
+        event.preventDefault();
+        if (field.disabled) return;
+        field.disabled = true;
+        const result = await validate(field.value.trim().split('#').pop());
+        field.value = '';
+        field.disabled = false;
+        if (result) {
+          form.onsubmit = null;
+          resolve(result);
+        } else {
+          accessNote.textContent = 'No se pudo verificar la clave de autor.';
+          field.focus();
+        }
+      };
+    });
+  }
+
   let cover;
   try {
-    cover = await request('');
+    cover = historyRoute ? await authorizeOwner() : await request('');
   } catch {
-    accessNote.textContent = 'No se pudo acceder a la carta. Comprueba tu enlace personal.';
+    accessNote.textContent = 'No se pudo acceder a la carta. Vuelve a intentarlo.';
     return;
   }
   const owner = cover.autor;
@@ -67,6 +109,7 @@
   }
 
   function unlock(event) {
+    if (records.open || event.target.closest?.('#open-history')) return;
     if (!waitingForTouch || play.contains(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.type === 'keydown' && ![' ', 'Enter'].includes(event.key)) return;
     startMusic();
@@ -140,38 +183,39 @@
       body.replaceChildren(line('h2', text.saludo), ...text.parrafos.map(p => line('p', p)),
         line('p', text.firma, 'signature'));
     }
+    return text.apertura;
   }
 
-  async function recordOpening() {
-    const id = crypto.randomUUID();
+  async function recordOpening(event = {id: crypto.randomUUID()}) {
     try {
-      await request('/abrir', id);
+      await request('/abrir', event);
     } catch {
       // Si la respuesta se perdió, la misma clave evita repetir la apertura.
-      await request('/abrir', id).catch(() => {});
+      await request('/abrir', event).catch(() => {});
     }
   }
 
-  openButton.addEventListener('click', async event => {
+  async function openLetter() {
     if (window.urpyMaintenance?.enabled || openButton.disabled || letter.open) return;
     const failure = document.getElementById('letter-error');
     failure.hidden = true;
     openButton.disabled = true;
     try {
-      await displayLetter();
+      const receipt = await displayLetter();
       if (window.urpyMaintenance?.enabled || document.hidden) return;
       openButton.disabled = false;
       openButton.focus({preventScroll: true});
       letter.append(player);
       letter.showModal();
       letter.querySelector('.paper').scrollTop = 0;
-      if (event.isTrusted && !owner) void recordOpening();
+      if (!owner) void recordOpening(receipt);
     } catch {
       failure.hidden = false;
     } finally {
       openButton.disabled = false;
     }
-  });
+  }
+  openButton.addEventListener('click', () => openLetter());
   document.getElementById('close-letter').addEventListener('click', () => letter.close());
   letter.addEventListener('click', event => {
     if (event.target === letter) letter.close();
@@ -212,7 +256,7 @@
     }
     show.hidden = false;
     show.addEventListener('click', () => {
-      records.append(player);
+      if (!historyRoute) records.append(player);
       records.showModal();
       refresh();
     });
@@ -220,7 +264,8 @@
     document.getElementById('close-history').addEventListener('click', () => records.close());
     document.addEventListener('visibilitychange', refresh);
     setInterval(refresh, 10000);
-    refresh();
+    if (historyRoute) show.click();
+    else refresh();
   }
 
   let inMaintenance = false;
@@ -239,5 +284,9 @@
   audio.src = 'assets/audio/matecana-gracias-amor.mp3';
   syncButton();
   syncPosition();
-  startMusic();
+  if (!historyRoute) startMusic();
+  if (!owner) {
+    if (document.hidden) document.addEventListener('visibilitychange', openLetter, {once: true});
+    else openLetter();
+  }
 })();

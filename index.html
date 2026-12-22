@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#fbf8f2">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow, noarchive">
-  <title>Carta privada</title>
+  <title>Mi carta para ti</title>
   <link rel="icon" href="assets/ave.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/carta.css">
   <link rel="stylesheet" href="maintenance.css">
@@ -15,8 +15,12 @@
   <section id="access" class="page">
     <div class="dedication">
       <img class="dove" src="assets/paloma.webp" alt="">
-      <h1>Carta privada</h1>
-      <p class="message" id="access-note" role="status">Abre tu enlace personal para ver la carta.</p>
+      <h1>Para ti</h1>
+      <p class="message" id="access-note" role="status">Abriendo la carta…</p>
+      <form id="owner-access" hidden>
+        <input type="password" id="access-key" placeholder="Clave de autor" aria-label="Clave de autor" autocomplete="current-password" required>
+        <button type="submit">Entrar</button>
+      </form>
     </div>
   </section>
   <audio id="loveSong" loop preload="none" playsinline></audio>
@@ -52,6 +56,7 @@
   <dialog id="letter" aria-label="Mi carta para ti">
     <div class="paper">
       <div class="paper-tools">
+        <img class="letter-dove" src="assets/paloma.webp" alt="Paloma con una ramita de olivo">
         <button type="button" id="zoom-letter" aria-controls="letter-body" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6M7 10h6"/><path class="plus" d="M10 7v6"/></svg>
           <span>Ampliar</span>
@@ -71,7 +76,7 @@
       <h2 id="history-title">Historial de aperturas</h2>
       <p id="history-status" role="status"></p>
       <ol id="history-list"></ol>
-      <p class="note">Solo se registran las aperturas desde la invitación. No se verifica la identidad ni la lectura.</p>
+      <p class="note">Cada entrada indica que se mostró la carta. No identifica a la persona ni confirma la lectura.</p>
     </div>
   </dialog>
 

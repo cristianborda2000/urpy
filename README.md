@@ -1,4 +1,4 @@
-# Carta privada
+# Carta y registro de aperturas
 
 Ejecuta `node local-server.js` y abre **Mi carta.url** en la carpeta `chat-data` de este equipo. El enlace de autor permite revisar la carta sin registrar aperturas. En **Historial de aperturas** se muestran las fechas y horas de São Paulo, empezando por la más reciente. La vista se actualiza cada diez segundos mientras la pestaña está visible.
 
@@ -10,7 +10,9 @@ La portada local se carga desde `chat-data/carta.json`. El servidor genera las c
 
 ## Versión en línea
 
-Los enlaces de producción son distintos de los locales. Para compartir, copia únicamente el contenido de **Invitacion web.txt**. Para revisar el historial en línea, abre **Mi carta web.url**. Los dos archivos están en la carpeta privada `chat-data`. No copies la dirección después de abrir el enlace, porque se habrá retirado la clave.
+En producción, `https://urpy.com.br/` muestra la carta directamente y sin contraseña. Cualquier visitante puede verla. La aplicación registra una apertura al mostrar el manuscrito, también si el visitante recarga la página. Estas fechas no identifican personas ni demuestran que hayan leído el mensaje.
+
+Para consultar el historial usa `https://urpy.com.br/acessos` con la clave de autor o abre **Acessos web.url** dentro de la carpeta privada `chat-data`. También puedes pegar el enlace de autor en el campo de la clave. Nunca compartas ese enlace. La vista de autor permite revisar la carta sin registrar aperturas.
 
 La versión de Vercel publica una selección de archivos de interfaz con `node build-carta.mjs`. Las funciones de `api/carta` usan Vercel Blob privado para la imagen y una entrada por apertura. La variable de producción `CARTA_CONFIG` contiene la portada y las huellas SHA-256 de la imagen y de los dos accesos. Las claves originales se guardan localmente en `chat-data/accesos-web.json`. La publicación de la carta es independiente del mantenimiento del chat. El historial local y el de producción son independientes.
 
