@@ -7,3 +7,7 @@ desktop.ini
 
 *.log
 chat-data/
+node_modules/
+.vercel/
+.env*
+publicacion/

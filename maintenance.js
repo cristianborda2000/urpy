@@ -10,7 +10,7 @@
   screen.className = 'maintenance-screen';
   screen.hidden = true;
   screen.setAttribute('aria-labelledby', 'maintenance-title');
-  screen.innerHTML = '<div class="maintenance-card"><span class="maintenance-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg></span><p class="maintenance-eyebrow">UMA BREVE PAUSA</p><h1 id="maintenance-title" tabindex="-1">Página em manutenção</h1><p>Estamos cuidando de alguns detalhes.<br>Voltaremos em breve.</p><span class="maintenance-return" role="status">Esta página volta automaticamente assim que estiver disponível.</span></div>';
+  screen.innerHTML = '<div class="maintenance-card"><h1 id="maintenance-title" tabindex="-1">Una breve pausa</h1><p role="status">La página está en mantenimiento. Volverá a abrirse automáticamente en cuanto esté disponible.</p></div>';
   if (!responder) document.body.append(screen);
 
   function render() {
@@ -19,14 +19,14 @@
     document.body.dataset.maintenance = String(enabled);
     if (button) {
       button.disabled = !known || saving;
-      button.textContent = saving ? 'Salvando…' : !known ? 'Verificando…' : enabled ? 'Encerrar manutenção' : 'Ativar manutenção';
+      button.textContent = saving ? 'Guardando…' : !known ? 'Comprobando…' : enabled ? 'Finalizar mantenimiento' : 'Activar mantenimiento';
       button.setAttribute('aria-pressed', String(enabled));
       button.setAttribute('aria-busy', String(saving));
     }
     if (status) {
       const statusText = error || (enabled
-        ? 'Manutenção ativa. Os visitantes veem o aviso e o envio está pausado.'
-        : known ? 'Página disponível para conversar.' : 'Verificando o estado da página…');
+        ? 'Mantenimiento activo. Los visitantes ven el aviso y el envío está en pausa.'
+        : known ? 'El chat está disponible.' : 'Comprobando el estado de la página…');
       if (status.textContent !== statusText) status.textContent = statusText;
     }
     if (visibilityChanged) {
@@ -57,7 +57,7 @@
       if (startedAt === revision && !saving) apply(value);
     } catch {
       if (startedAt !== revision || saving) return;
-      error = 'Não foi possível verificar a página. Tentando conectar novamente…';
+      error = 'No se pudo comprobar el estado de la página. Reconectando…';
       render();
     }
   }
@@ -78,7 +78,7 @@
       if (!response.ok) throw Error();
       apply(await response.json());
     } catch {
-      error = 'Não foi possível confirmar a alteração. Tente novamente.';
+      error = 'No se pudo confirmar el cambio. Inténtalo de nuevo.';
     } finally {
       saving = false;
       revision++;
@@ -98,5 +98,5 @@
   }
   render();
   if (location.protocol !== 'file:') poll();
-  else if (status) status.textContent = 'Abra pelo endereço do servidor para controlar a manutenção.';
+  else if (status) status.textContent = 'Abre la página desde el servidor para gestionar el mantenimiento.';
 })();

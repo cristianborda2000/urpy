@@ -10,10 +10,10 @@ loveSong.volume = .72;
 function updateMusic() {
   const playing = !loveSong.paused;
   musicButton.classList.toggle('is-playing', playing);
-  const label = playing ? 'Pausar música' : 'Reproduzir música';
+  const label = playing ? 'Pausar música' : 'Reproducir música';
   musicButton.setAttribute('aria-label', label);
-  musicButton.title = needsGesture ? 'Toque para ativar a música' : label;
-  musicButton.querySelector('span').textContent = playing ? 'Pausar música' : needsGesture ? 'Ativar música' : 'Música';
+  musicButton.title = needsGesture ? 'Toca para activar la música' : label;
+  musicButton.querySelector('span').textContent = playing ? 'Pausar música' : needsGesture ? 'Activar música' : 'Música';
 }
 function stopGestureListeners() {
   document.removeEventListener('click', unlockMusic);
@@ -59,7 +59,7 @@ function showChat() {
   document.body.classList.add('chat-open');
   chatFrame = document.createElement('iframe');
   chatFrame.src = 'chat.html';
-  chatFrame.title = 'Conversa';
+  chatFrame.title = 'Conversación';
   chatFrame.className = 'chat-screen';
   document.body.append(chatFrame);
   chatFrame.addEventListener('load', () => chatFrame?.focus());

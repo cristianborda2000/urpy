@@ -1,5 +1,40 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const root=__dirname,dir=process.env.CHAT_DATA_DIR||path.join(root,'chat-data');fs.mkdirSync(dir,{recursive:true});
+const handleLetter = require('./lib/carta.cjs').createLetterHandler(dir, Number(process.env.PORT || 5500));
+const types = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
+  '.woff2': 'font/woff2', '.webp': 'image/webp', '.svg': 'image/svg+xml',
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
+  '.mp3': 'audio/mpeg', '.mp4': 'video/mp4'
+};
+
+// Browsers request byte ranges when seeking or starting playback on a phone.
+function serveAudio(req, res, file) {
+  fs.stat(file, (error, stat) => {
+    if (error || !stat.isFile()) return json(res, 404, {});
+    const size = stat.size;
+    let start = 0, end = size - 1;
+    const headers = { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff' };
+    const range = req.method === 'GET' && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (range) {
+      start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+      if (range[1] && range[2]) end = Math.min(end, Number(range[2]));
+      if (start > end) {
+        res.writeHead(416, { 'Content-Range': 'bytes */' + size });
+        return res.end();
+      }
+      headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
+    }
+    headers['Content-Length'] = end - start + 1;
+    res.writeHead(range ? 206 : 200, headers);
+    if (req.method === 'HEAD' || !size) return res.end();
+    const stream = fs.createReadStream(file, { start, end });
+    res.on('close', () => stream.destroy());
+    stream.on('error', () => res.destroy());
+    stream.pipe(res);
+  });
+}
+
 const conversationFile=path.join(dir,'conversation.json');
 if(!fs.existsSync(conversationFile))fs.writeFileSync(conversationFile,JSON.stringify({room:require('node:crypto').randomBytes(24).toString('hex')}),{mode:0o600});
 const conversation=JSON.parse(fs.readFileSync(conversationFile,'utf8'));
@@ -9,6 +44,11 @@ const maintenanceError={code:'MAINTENANCE',error:'Página em manutenção. Volta
 const json=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(data));};
 http.createServer(async(req,res)=>{try{
 const url=new URL(req.url,'http://localhost');
+res.setHeader('Referrer-Policy', 'no-referrer');
+res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+if (url.pathname === '/api/carta' || url.pathname.startsWith('/api/carta/')) {
+  return handleLetter(req, res, url.pathname, maintenance.enabled);
+}
 if(url.pathname==='/api/conversation'&&req.method==='GET')return json(res,200,conversation);
 if(url.pathname==='/api/maintenance'){
 if(req.method==='GET')return json(res,200,{enabled:maintenance.enabled===true});
@@ -39,7 +79,12 @@ const message={id:v.id,sender:v.sender,name:v.name.trim(),text:v.text.trim(),tim
 }
 if(!['GET','HEAD'].includes(req.method))return json(res,405,{});
 const target=decodeURIComponent(url.pathname)==='/'?'index.html':decodeURIComponent(url.pathname).slice(1);
+if (target === 'index.html') {
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
+}
 if(!['index.html','style.css','script.js','chat.html','chat.css','chat.js','responder.html','fenix.html','maintenance.js','maintenance.css'].includes(target)&&!target.startsWith('assets/'))return json(res,404,{});
 const file=path.resolve(root,target);if(!file.startsWith(root+path.sep)||target.split('/').some(p=>p.startsWith('.'))||target.includes('\\'))return json(res,403,{});
-fs.readFile(file,(err,data)=>{if(err)return json(res,404,{});const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mp3':'audio/mpeg','.jpg':'image/jpeg','.png':'image/png','.mp4':'video/mp4'};res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:data)});
+if (path.extname(file) === '.mp3') return serveAudio(req, res, file);
+fs.readFile(file,(err,data)=>{if(err)return json(res,404,{});res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:data)});
 }catch(e){console.error(e.message);if(!res.headersSent)json(res,500,{error:'Não foi possível salvar ou carregar.'})}}).listen(Number(process.env.PORT||5500),process.env.HOST||'127.0.0.1',()=>console.log('Chat: http://localhost:'+(process.env.PORT||5500)+'/chat.html'));

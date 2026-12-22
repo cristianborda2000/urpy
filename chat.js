@@ -12,14 +12,14 @@ function syncComposer() {
   const paused = window.urpyMaintenance?.enabled === true;
   $('text').disabled = paused;
   $('send').disabled = sending || paused;
-  $('text').placeholder = paused ? 'Envio pausado durante a manutenção' : 'Escreva uma mensagem…';
+  $('text').placeholder = paused ? 'Envío en pausa por mantenimiento' : 'Escribe un mensaje…';
 }
 window.addEventListener('maintenancechange', syncComposer);
 syncComposer();
 
 function setConnection(online) {
   document.body.dataset.connection = online ? 'online' : 'offline';
-  $('status').textContent = online ? 'Conectado · histórico salvo' : 'Reconectando…';
+  $('status').textContent = online ? 'Conectado · historial guardado' : 'Reconectando…';
 }
 function showEmpty() {
   $('messages').replaceChildren($('empty-state').content.cloneNode(true));
@@ -49,11 +49,11 @@ async function refresh() {
         let previousDay = '';
         for (const message of messages) {
           const date = new Date(message.time);
-          const day = date.toLocaleDateString('pt-BR');
+          const day = date.toLocaleDateString('es');
           if (day !== previousDay) {
             const separator = document.createElement('div');
             separator.className = 'date-label';
-            separator.textContent = date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+            separator.textContent = date.toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' });
             fragment.append(separator);
             previousDay = day;
           }
@@ -63,8 +63,8 @@ async function refresh() {
           text.textContent = message.text;
           const time = document.createElement('time');
           time.dateTime = message.time;
-          time.textContent = date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-          time.title = date.toLocaleString('pt-BR');
+          time.textContent = date.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+          time.title = date.toLocaleString('es');
           bubble.append(text, time);
           fragment.append(bubble);
         }
@@ -84,7 +84,7 @@ $('composer').addEventListener('submit', async event => {
   const text = $('text').value.trim();
   const name = 'Participante';
   if (!/^[a-f0-9]{48}$/.test(room)) {
-    $('notice').textContent = 'Aguarde a conexão para enviar sua mensagem.';
+    $('notice').textContent = 'Espera a que se establezca la conexión para enviar tu mensaje.';
     return;
   }
   if (!text) return;
@@ -110,7 +110,7 @@ $('composer').addEventListener('submit', async event => {
     await refresh();
     $('messages').scrollTop = $('messages').scrollHeight;
   } catch {
-    $('notice').textContent = 'Não foi possível confirmar o envio. Sua mensagem está aqui; tente novamente.';
+    $('notice').textContent = 'No se pudo confirmar el envío. Tu mensaje sigue aquí. Inténtalo de nuevo.';
   } finally {
     sending = false;
     syncComposer();
@@ -153,8 +153,8 @@ window.addEventListener('maintenancechange', () => {
 });
 function syncMusicButton() {
   const playing = !chatAudio.paused;
-  const label = playing ? 'Pausar música' : 'Reproduzir música';
-  $('music-label').textContent = playing ? 'Pausar' : 'Reproduzir';
+  const label = playing ? 'Pausar música' : 'Reproducir música';
+  $('music-label').textContent = playing ? 'Pausar' : 'Reproducir';
   musicToggle.dataset.playing = String(playing);
   musicToggle.setAttribute('aria-label', label);
   musicToggle.title = label;
@@ -170,12 +170,12 @@ window.addEventListener('pagehide', () => {
 musicToggle.addEventListener('click', async () => {
   if (!chatAudio.paused) { chatAudio.pause(); return; }
   try { await chatAudio.play(); }
-  catch { $('notice').textContent = 'Não foi possível tocar a música. Toque novamente para tentar.'; }
+  catch { $('notice').textContent = 'No se pudo reproducir la música. Toca de nuevo para intentarlo.'; }
   syncMusicButton();
 });
 syncMusicButton();
 showEmpty();
-if (location.protocol === 'file:') $('notice').textContent = 'Abra o chat pelo endereço do site para se conectar.';
+if (location.protocol === 'file:') $('notice').textContent = 'Abre el chat desde el sitio web para conectarte.';
 async function poll() {
   try {
     if (!/^[a-f0-9]{48}$/.test(room)) await connect();

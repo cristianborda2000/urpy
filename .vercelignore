@@ -3,3 +3,11 @@ chat-data/
 *.log
 test-*.cjs
 test-*.mjs
+lib/carta.cjs
+local-server.js
+assets/fotos/
+assets/videos/
+assets/hero-romantico.png
+assets/pomba-ao-entardecer*.webp
+abrir-surpresa.url
+.env*
