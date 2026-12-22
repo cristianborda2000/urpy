@@ -215,7 +215,7 @@
       openButton.disabled = false;
     }
   }
-  openButton.addEventListener('click', () => openLetter());
+  openButton.addEventListener('click', openLetter);
   document.getElementById('close-letter').addEventListener('click', () => letter.close());
   letter.addEventListener('click', event => {
     if (event.target === letter) letter.close();
@@ -285,8 +285,4 @@
   syncButton();
   syncPosition();
   if (!historyRoute) startMusic();
-  if (!owner) {
-    if (document.hidden) document.addEventListener('visibilitychange', openLetter, {once: true});
-    else openLetter();
-  }
 })();

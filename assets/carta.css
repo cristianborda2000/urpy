@@ -217,8 +217,20 @@ dialog::backdrop { background: var(--paper) }
   overflow: hidden;
 }
 .paper:has(.manuscript) .paper-tools { flex: none }
-#letter-body:has(.manuscript) { overflow: auto; overscroll-behavior: contain }
-.manuscript { display: block; width: 100%; cursor: zoom-in }
+#letter-body:has(.manuscript) {
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  isolation: isolate;
+}
+.manuscript {
+  display: block;
+  width: 100%;
+  cursor: zoom-in;
+  /* El papel blanco deja ver el beige de la página sin modificar el archivo. */
+  filter: brightness(1.06);
+  mix-blend-mode: multiply;
+}
 #letter.enlarged .paper { width: min(100%, 880px) }
 #letter.enlarged .plus { display: none }
 #letter.enlarged .manuscript { width: clamp(100%, 130%, max(680px, 100%)); cursor: zoom-out }

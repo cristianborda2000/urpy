@@ -10,7 +10,7 @@ La portada local se carga desde `chat-data/carta.json`. El servidor genera las c
 
 ## Versión en línea
 
-En producción, `https://urpy.com.br/` muestra la carta directamente y sin contraseña. Cualquier visitante puede verla. La aplicación registra una apertura al mostrar el manuscrito, también si el visitante recarga la página. Estas fechas no identifican personas ni demuestran que hayan leído el mensaje.
+En producción, `https://urpy.com.br/` muestra la portada sin contraseña. El manuscrito se carga cuando alguien pulsa **Leer mi carta**. Solo se registra la apertura cuando se muestra la carta al visitante. Entrar en la página, recargarla o volver a la pestaña no cuenta. Estas fechas no identifican personas ni demuestran que hayan leído el mensaje.
 
 Para consultar el historial usa `https://urpy.com.br/acessos` con la clave de autor o abre **Acessos web.url** dentro de la carpeta privada `chat-data`. También puedes pegar el enlace de autor en el campo de la clave. Nunca compartas ese enlace. La vista de autor permite revisar la carta sin registrar aperturas.
 
